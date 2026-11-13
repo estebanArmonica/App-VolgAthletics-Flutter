@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Paleta de colores basada en el mockup
-  static const Color primaryPurple = Color(0xFF4A3B8C);
-  static const Color accentOrange = Color(0xFFFF6B00);
-  static const Color bgLight = Color(0xFFF5F6FA);
-  static const Color textDark = Color(0xFF1E1E2D);
-  static const Color textGrey = Color(0xFF8A8A9E);
+  // Paleta del mockup (versión morado principal + naranjo acento)
+  static const Color primaryPurple = Color(0xFF5B21B6);
+  static const Color buttonPurple = Color(0xFF6D28D9);
+  static const Color deepPurple = Color(0xFF4C1D95);
+  static const Color orangeDark = Color(0xFFC2410C);
+  static const Color accentOrange = Color(0xFFFF6A13);
+  static const Color orangeDeep = Color(0xFFEA580C);
+  static const Color bgLight = Color(0xFFF6F4FB);
+  static const Color orangeTint = Color(0xFFFFF1E6);
+  static const Color textDark = Color(0xFF1E1B4B);
+  static const Color textGrey = Color(0xFF4B5563);
+  static const Color border = Color(0xFFD1D5DB);
 
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
-      primaryColor: primaryPurple,
       scaffoldBackgroundColor: bgLight,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryPurple,
-        primary: primaryPurple,
+        primary: buttonPurple,
         secondary: accentOrange,
-        background: bgLight,
+        surface: bgLight,
       ),
-      fontFamily: 'Poppins',
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -32,13 +36,13 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryPurple,
+          backgroundColor: buttonPurple,
           foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(18),
           ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );

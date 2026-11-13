@@ -8,7 +8,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: '.env'); //cargamos las variables de entorno
+  await dotenv.load(fileName: 'env'); //cargamos las variables de entorno
   runApp(const ProviderScope(
     child: VolgAthleticsApp(),
   ));

@@ -1,161 +1,314 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/config/app_theme.dart';
+import '../../data/clases_provider.dart';
 
-class ProgramarClaseScreen extends StatefulWidget {
+class ProgramarClaseScreen extends ConsumerStatefulWidget {
   const ProgramarClaseScreen({Key? key}) : super(key: key);
 
   @override
-  State<ProgramarClaseScreen> createState() => _ProgramarClaseScreenState();
+  ConsumerState<ProgramarClaseScreen> createState() =>
+      _ProgramarClaseScreenState();
 }
 
-class _ProgramarClaseScreenState extends State<ProgramarClaseScreen> {
-  final _formKey = GlobalKey<FormState>();
-  
-  // Controladores simulados
-  String? _grupoSeleccionado = 'Fútbol Sub-12';
-  String? _profesorSeleccionado = 'Nicolás Rojas';
-  String? _canchaSeleccionada = 'Cancha 2';
-  TimeOfDay _horaInicio = const TimeOfDay(hour: 17, minute: 30);
-  TimeOfDay _horaFin = const TimeOfDay(hour: 19, minute: 0);
+class _ProgramarClaseScreenState extends ConsumerState<ProgramarClaseScreen> {
+  // Grupos y profesores siguen fijos; cámbialos por providers cuando
+  // estén en la base de datos.
+  static const _grupos = ['Fútbol Sub-12', 'Natación Nivel 2', 'Básquet Juvenil'];
+  static const _profesores = ['Nicolás Rojas', 'María Silva'];
 
-  bool _canchaOcupada = true; // Simulando la validación de disponibilidad
+  String _grupo = 'Fútbol Sub-12';
+  String _profesor = 'Nicolás Rojas';
+  String? _espacioId;
+  DateTime _fecha = DateTime.now();
+  TimeOfDay _inicio = const TimeOfDay(hour: 17, minute: 30);
+  TimeOfDay _fin = const TimeOfDay(hour: 19, minute: 0);
+  bool _guardando = false;
+
+  static int _min(TimeOfDay t) => t.hour * 60 + t.minute;
+  bool get _horarioValido => _min(_fin) > _min(_inicio);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Sucursal Centro', style: TextStyle(fontSize: 12, color: AppTheme.textGrey)),
-            Text('Programar clase', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildDropdown(
-                label: 'Grupo',
-                value: _grupoSeleccionado,
-                items: ['Fútbol Sub-12', 'Natación Nivel 2', 'Básquet Juvenil'],
-                onChanged: (val) => setState(() => _grupoSeleccionado = val),
-              ),
-              const SizedBox(height: 16),
-              _buildDropdown(
-                label: 'Profesor',
-                value: _profesorSeleccionado,
-                items: ['Nicolás Rojas', 'María Silva'],
-                onChanged: (val) => setState(() => _profesorSeleccionado = val),
-              ),
-              const SizedBox(height: 16),
-              
-              // Fecha
-              const Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textGrey)),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.withOpacity(0.3)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Viernes 13 de noviembre', style: TextStyle(fontSize: 16)),
-                    Icon(Icons.calendar_today, color: AppTheme.textGrey, size: 20),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              // Horas
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildTimePicker(
-                      label: 'Inicio',
-                      time: _horaInicio,
-                      onTap: () async {
-                        final time = await showTimePicker(context: context, initialTime: _horaInicio);
-                        if (time != null) setState(() => _horaInicio = time);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildTimePicker(
-                      label: 'Término',
-                      time: _horaFin,
-                      onTap: () async {
-                        final time = await showTimePicker(context: context, initialTime: _horaFin);
-                        if (time != null) setState(() => _horaFin = time);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              
-              _buildDropdown(
-                label: 'Cancha o espacio',
-                value: _canchaSeleccionada,
-                items: ['Cancha 1', 'Cancha 2', 'Piscina 1'],
-                onChanged: (val) => setState(() => _canchaSeleccionada = val),
-              ),
+    final espacios = ref.watch(espaciosProvider).valueOrNull ?? const <Espacio>[];
 
-              // Alerta de Cancha Ocupada (Mockup)
-              if (_canchaOcupada) ...[
-                const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.red.withOpacity(0.2)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, color: Colors.red),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$_canchaSeleccionada ocupada',
-                              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Reserva de competencia de 17:30 a 18:30. Cancha 1 está disponible.',
-                              style: TextStyle(color: Colors.red, fontSize: 13),
-                            ),
-                          ],
+    // Espacio efectivo: el elegido o, por defecto, el primero registrado.
+    final espacioId = espacios.any((e) => e.id == _espacioId)
+        ? _espacioId
+        : (espacios.isEmpty ? null : espacios.first.id);
+    final espacioActual = espacios.where((e) => e.id == espacioId).firstOrNull;
+
+    // Solo se consulta si hay espacios registrados y el horario es válido.
+    final consulta = (espacioId != null && _horarioValido)
+        ? ConsultaDisponibilidad(
+            espacioId: espacioId, fecha: _fecha, inicio: _inicio, fin: _fin)
+        : null;
+    final disp = consulta == null ? null : ref.watch(disponibilidadProvider(consulta));
+    final resultado = disp?.valueOrNull;
+    final conflicto = resultado?.conflicto;
+    final alternativa = resultado?.alternativas.firstOrNull;
+
+    // Botón: con conflicto y alternativa, la usa; sin alternativa, deshabilitado.
+    final String etiqueta;
+    final VoidCallback? accion;
+    if (_guardando) {
+      etiqueta = 'Guardando…';
+      accion = null;
+    } else if (conflicto != null && alternativa != null) {
+      etiqueta = 'Usar ${alternativa.nombre} y confirmar';
+      accion = () => _confirmar(alternativa.id);
+    } else if (conflicto != null || resultado == null) {
+      etiqueta = 'Programar clase';
+      accion = null;
+    } else {
+      etiqueta = 'Programar clase';
+      accion = () => _confirmar(espacioId!);
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.bgLight,
+      body: Column(
+        children: [
+          _Header(onBack: () => context.canPop() ? context.pop() : null),
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF0B0F14)
+                                    .withValues(alpha: 0.07),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Dropdown(
+                                label: 'Grupo',
+                                value: _grupo,
+                                items: {for (final g in _grupos) g: g},
+                                onChanged: (v) => setState(() => _grupo = v),
+                              ),
+                              const SizedBox(height: 10),
+                              _Dropdown(
+                                label: 'Profesor',
+                                value: _profesor,
+                                items: {for (final p in _profesores) p: p},
+                                onChanged: (v) => setState(() => _profesor = v),
+                              ),
+                              const SizedBox(height: 10),
+                              _Field(
+                                label: 'Fecha',
+                                child: _ValueBox(
+                                  text: _fechaLarga(_fecha),
+                                  onTap: _elegirFecha,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _Field(
+                                      label: 'Inicio',
+                                      child: _ValueBox(
+                                        text: _hhmm(_inicio),
+                                        onTap: () => _elegirHora(true),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _Field(
+                                      label: 'Término',
+                                      child: _ValueBox(
+                                        text: _hhmm(_fin),
+                                        onTap: () => _elegirHora(false),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (!_horarioValido)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    'El término debe ser posterior al inicio.',
+                                    style: TextStyle(
+                                        fontSize: 13, color: Color(0xFF7F1D1D)),
+                                  ),
+                                ),
+                              const SizedBox(height: 10),
+                              _Dropdown(
+                                label: 'Cancha o espacio',
+                                value: espacioId,
+                                items: {for (final e in espacios) e.id: e.nombre},
+                                hint: 'Sin espacios registrados',
+                                onChanged: (v) => setState(() => _espacioId = v),
+                              ),
+                            ],
+                          ),
                         ),
-                      )
-                    ],
+                        // Solo aparece si hay espacios, el horario es válido
+                        // y la base de datos devolvió un conflicto real.
+                        if (conflicto != null) ...[
+                          const SizedBox(height: 14),
+                          _ConflictAlert(
+                            titulo: '${espacioActual?.nombre ?? 'El espacio'} ocupada',
+                            detalle:
+                                '${conflicto.descripcion} de ${_hhmm(conflicto.inicio)} '
+                                'a ${_hhmm(conflicto.fin)}.'
+                                '${alternativa != null ? ' ${alternativa.nombre} está disponible.' : ''}',
+                          ),
+                        ],
+                        const Spacer(),
+                        const SizedBox(height: 16),
+                        _PrimaryButton(label: etiqueta, onPressed: accion),
+                      ],
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-              const SizedBox(height: 40),
-              ElevatedButton(
-                onPressed: _canchaOcupada ? null : () {
-                  if (_formKey.currentState!.validate()) {
-                    // Guardar
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _canchaOcupada ? Colors.grey : AppTheme.primaryPurple,
+  Future<void> _elegirFecha() async {
+    final hoy = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _fecha,
+      firstDate: DateTime(hoy.year, hoy.month, hoy.day),
+      lastDate: DateTime(hoy.year + 1, hoy.month, hoy.day),
+    );
+    if (d != null) setState(() => _fecha = d);
+  }
+
+  Future<void> _elegirHora(bool esInicio) async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: esInicio ? _inicio : _fin,
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (t != null) setState(() => esInicio ? _inicio = t : _fin = t);
+  }
+
+  /// Revalida justo antes de guardar, para evitar choques simultáneos.
+  Future<void> _confirmar(String espacioId) async {
+    final repo = ref.read(clasesRepositoryProvider);
+    final franja = ConsultaDisponibilidad(
+        espacioId: espacioId, fecha: _fecha, inicio: _inicio, fin: _fin);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _guardando = true);
+    try {
+      final r = await repo.consultarDisponibilidad(franja);
+      if (r.conflicto != null) throw const EspacioNoDisponibleException();
+      await repo.programarClase(grupo: _grupo, profesor: _profesor, franja: franja);
+      if (!mounted) return;
+      messenger.showSnackBar(const SnackBar(content: Text('Clase programada')));
+      if (context.canPop()) context.pop(true);
+    } on EspacioNoDisponibleException {
+      // Se conservan los datos del formulario para elegir otra franja.
+      ref.invalidate(disponibilidadProvider);
+      messenger.showSnackBar(const SnackBar(
+          content: Text('La franja dejó de estar disponible. Elige otra.')));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('No se pudo guardar. Intenta nuevamente.')));
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- Formato
+
+String _hhmm(TimeOfDay t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+String _fechaLarga(DateTime d) {
+  const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return '${dias[d.weekday - 1]} ${d.day} de ${meses[d.month - 1]}';
+}
+
+// ---------------------------------------------------------------- Cabecera
+
+class _Header extends StatelessWidget {
+  final VoidCallback onBack;
+  const _Header({required this.onBack});
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      child: Container(
+        color: AppTheme.deepPurple,
+        child: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.topRight,
+              radius: 1.0,
+              colors: [
+                AppTheme.accentOrange,
+                AppTheme.orangeDark,
+                Color(0x00C2410C),
+              ],
+              stops: [0.0, 0.39, 1.0],
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(20, topInset + 24, 20, 24),
+          child: Row(
+            children: [
+              Material(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: onBack,
+                  child: const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.chevron_left,
+                        color: Colors.white, size: 28, semanticLabel: 'Volver'),
+                  ),
                 ),
-                child: const Text('Programar clase'),
+              ),
+              const SizedBox(width: 12),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Programar clase',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900)),
+                  Text('Sucursal Centro',
+                      style: TextStyle(color: Color(0xFFE5E7EB), fontSize: 14)),
+                ],
               ),
             ],
           ),
@@ -163,60 +316,178 @@ class _ProgramarClaseScreenState extends State<ProgramarClaseScreen> {
       ),
     );
   }
+}
 
-  Widget _buildDropdown({required String label, required String? value, required List<String> items, required Function(String?) onChanged}) {
+// ------------------------------------------------------------- Componentes
+
+class _Field extends StatelessWidget {
+  final String label;
+  final Widget child;
+  const _Field({required this.label, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textGrey)),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: value,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.withOpacity(0.3)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.withOpacity(0.3)),
-            ),
-          ),
-          items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-          onChanged: onChanged,
-        ),
+        Text(label,
+            style: const TextStyle(fontSize: 13, color: AppTheme.textGrey)),
+        const SizedBox(height: 4),
+        child,
       ],
     );
   }
+}
 
-  Widget _buildTimePicker({required String label, required TimeOfDay time, required VoidCallback onTap}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textGrey)),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.withOpacity(0.3)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+class _ValueBox extends StatelessWidget {
+  final String text;
+  final VoidCallback onTap;
+  const _ValueBox({required this.text, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        width: double.infinity,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: Text(text,
+            style: const TextStyle(fontSize: 16, color: AppTheme.textDark)),
+      ),
+    );
+  }
+}
+
+class _Dropdown extends StatelessWidget {
+  final String label;
+  final String? value;
+  final Map<String, String> items; // valor -> texto
+  final String? hint;
+  final ValueChanged<String> onChanged;
+  const _Dropdown({
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.hint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color c) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: c),
+        );
+    return _Field(
+      label: label,
+      child: DropdownButtonFormField<String>(
+        // La key fuerza a reconstruir el campo si el valor cambia por código.
+        key: ValueKey('$label-$value-${items.length}'),
+        initialValue: items.containsKey(value) ? value : null,
+        isExpanded: true,
+        icon: const Icon(Icons.keyboard_arrow_down, color: AppTheme.textGrey),
+        style: const TextStyle(fontSize: 16, color: AppTheme.textDark),
+        hint: hint == null
+            ? null
+            : Text(hint!,
+                style: const TextStyle(fontSize: 16, color: Color(0xFF9CA3AF))),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          enabledBorder: border(AppTheme.border),
+          disabledBorder: border(AppTheme.border),
+          focusedBorder: border(AppTheme.accentOrange),
+        ),
+        items: [
+          for (final e in items.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
+        ],
+        onChanged: items.isEmpty ? null : (v) => v == null ? null : onChanged(v),
+      ),
+    );
+  }
+}
+
+class _ConflictAlert extends StatelessWidget {
+  final String titulo;
+  final String detalle;
+  const _ConflictAlert({required this.titulo, required this.detalle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEE2E2),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: Color(0xFF7F1D1D)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(time.format(context), style: const TextStyle(fontSize: 16)),
-                const Icon(Icons.access_time, color: AppTheme.textGrey, size: 20),
+                Text(titulo,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, color: Color(0xFF7F1D1D))),
+                Text(detalle,
+                    style: const TextStyle(fontSize: 14, color: Color(0xFF7F1D1D))),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  const _PrimaryButton({required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final activo = onPressed != null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: activo
+            ? [
+                BoxShadow(
+                  color: AppTheme.accentOrange.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
+      ),
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppTheme.accentOrange,
+          foregroundColor: AppTheme.textDark,
+          disabledBackgroundColor: const Color(0xFFE5E7EB),
+          disabledForegroundColor: const Color(0xFF6B7280),
+          elevation: 0,
+          minimumSize: const Size.fromHeight(54),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
-      ],
+        child: Text(label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      ),
     );
   }
 }
